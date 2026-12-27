@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chrome CCT Share</string>
+    <string name="module_description">在所有 Chrome Custom Tabs 中启用原生分享扩展动作（发送到你的设备、长截图、打印）。</string>
+    <string name="header_subtitle">为应用内浏览器开启完整 Chrome 原生分享面板</string>
+
+    <string name="status_active_title">模块已激活</string>
+    <string name="status_active_desc">LSPosed 配置已实时同步，修改选项后重新打开 Custom Tab 即可生效。</string>
+    <string name="status_inactive_title">模块未激活</string>
+    <string name="status_inactive_desc">请在 LSPosed 中启用本模块并勾选对应 Chrome 作用域，随后强行停止并重启 Chrome。</string>
+    <string name="action_chrome_app_info">Chrome 应用详情</string>
+
+    <string name="section_behavior">分享行为</string>
+    <string name="pref_native_title">启用 Custom Tab 原生分享动作</string>
+    <string name="pref_native_desc">在应用内标签页解锁“发送到你的设备”、长截图、打印及网页图标链接预览。</string>
+    <string name="pref_intercept_title">接管第三方自定义分享按钮</string>
+    <string name="pref_intercept_desc">将 Telegram、Nagram XF 等注入的顶栏分享按钮统一路由至 Chrome 原生分享面板。</string>
+    <string name="pref_hijack_all_title">匹配全部顶栏自定义按钮</string>
+    <string name="pref_hijack_all_desc">仅当某个应用的顶栏分享按钮使用了非常规描述词时开启，将该按钮视作分享入口。</string>
+
+    <string name="section_keywords">自定义匹配规则</string>
+    <string name="keywords_label">额外分享按钮关键词</string>
+    <string name="keywords_placeholder">例如：转发, 传送链接</string>
+    <string name="keywords_helper">多个关键词用逗号分隔；内置规则已自动覆盖中英日韩等 15+ 种常见语言的“分享”描述。</string>
+
+    <string name="section_scope">支持的作用域浏览器</string>
+    <string name="browser_installed">已安装</string>
+    <string name="browser_not_installed">未安装</string>
+</resources>

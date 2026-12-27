@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   release:
-    name: Build, sign, and publish release APK
+    name: Build, sign, verify 16KB, and publish release APK
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -65,7 +65,7 @@ jobs:
               -keyalg RSA \
               -keysize 4096 \
               -validity 10000 \
-              -dname "CN=Chrome CCT Share, OU=Release, O=nonlog, C=SG"
+              -dname "CN=Chrome CCT Share, OU=Release, O=log, C=SG"
             chmod 600 "$KEYSTORE_PATH"
             echo "CHROME_CCT_SHARE_KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
             echo "CHROME_CCT_SHARE_KEYSTORE_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
@@ -78,6 +78,34 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew :app:testDebugUnitTest :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Enforce and verify 16 KB ELF & ZIP alignment
+        shell: bash
+        run: |
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.1.0"
+          APK="app/build/outputs/apk/release/app-release.apk"
+
+          if ! "$BUILD_TOOLS/zipalign" -c -P 16 4 "$APK"; then
+            "$BUILD_TOOLS/zipalign" -P 16 -f 4 "$APK" "${APK}.aligned"
+            "$BUILD_TOOLS/apksigner" sign \
+              --ks "$CHROME_CCT_SHARE_KEYSTORE_FILE" \
+              --ks-pass "env:CHROME_CCT_SHARE_KEYSTORE_PASSWORD" \
+              --ks-key-alias "$CHROME_CCT_SHARE_KEY_ALIAS" \
+              --key-pass "env:CHROME_CCT_SHARE_KEY_PASSWORD" \
+              --out "$APK" \
+              "${APK}.aligned"
+            rm -f "${APK}.aligned"
+          fi
+
+          "$BUILD_TOOLS/zipalign" -c -P 16 4 "$APK"
+          "$BUILD_TOOLS/apksigner" verify "$APK"
+
+          TMP_SO="$RUNNER_TEMP/so_check"
+          mkdir -p "$TMP_SO"
+          unzip -q "$APK" "lib/arm64-v8a/*.so" -d "$TMP_SO"
+          for so in "$TMP_SO"/lib/arm64-v8a/*.so; do
+            readelf -lW "$so" | awk '/LOAD/ { align = strtonum($NF); if (align < 16384) exit 1 }'
+          done
 
       - name: Package and publish GitHub Release
         shell: bash

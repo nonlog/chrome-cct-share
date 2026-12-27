@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    name: Test and build APK
+    name: Test and build 16KB-aligned release APK
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -22,7 +22,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -41,15 +41,81 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run unit tests and assemble debug APK
+      - name: Prepare signing keystore
+        shell: bash
+        env:
+          SECRET_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          SECRET_STORE_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          SECRET_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          SECRET_KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          KEYSTORE_PATH="$RUNNER_TEMP/chrome-cct-share-release.p12"
+          if [[ -n "$SECRET_KEYSTORE_B64" && -n "$SECRET_STORE_PASS" && -n "$SECRET_KEY_ALIAS" && -n "$SECRET_KEY_PASS" ]]; then
+            printf '%s' "$SECRET_KEYSTORE_B64" | base64 -d > "$KEYSTORE_PATH"
+            chmod 600 "$KEYSTORE_PATH"
+            echo "CHROME_CCT_SHARE_KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+            echo "CHROME_CCT_SHARE_KEYSTORE_PASSWORD=$SECRET_STORE_PASS" >> "$GITHUB_ENV"
+            echo "CHROME_CCT_SHARE_KEY_ALIAS=$SECRET_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "CHROME_CCT_SHARE_KEY_PASSWORD=$SECRET_KEY_PASS" >> "$GITHUB_ENV"
+          else
+            EPHEMERAL_PASS="$(openssl rand -hex 24)"
+            echo "::add-mask::$EPHEMERAL_PASS"
+            keytool -genkeypair \
+              -storetype PKCS12 \
+              -keystore "$KEYSTORE_PATH" \
+              -storepass "$EPHEMERAL_PASS" \
+              -keypass "$EPHEMERAL_PASS" \
+              -alias chrome-cct-share \
+              -keyalg RSA \
+              -keysize 4096 \
+              -validity 10000 \
+              -dname "CN=Chrome CCT Share, OU=Release, O=log, C=SG"
+            chmod 600 "$KEYSTORE_PATH"
+            echo "CHROME_CCT_SHARE_KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+            echo "CHROME_CCT_SHARE_KEYSTORE_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+            echo "CHROME_CCT_SHARE_KEY_ALIAS=chrome-cct-share" >> "$GITHUB_ENV"
+            echo "CHROME_CCT_SHARE_KEY_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+          fi
+
+      - name: Run unit tests and assemble non-debuggable release APK
         shell: bash
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease --no-daemon --stacktrace
 
-      - name: Upload Debug APK
+      - name: Enforce and verify 16 KB ELF & ZIP alignment
+        shell: bash
+        run: |
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.1.0"
+          APK="app/build/outputs/apk/release/app-release.apk"
+
+          if ! "$BUILD_TOOLS/zipalign" -c -P 16 4 "$APK"; then
+            echo "Re-aligning APK to 16 KB page boundary..."
+            "$BUILD_TOOLS/zipalign" -P 16 -f 4 "$APK" "${APK}.aligned"
+            "$BUILD_TOOLS/apksigner" sign \
+              --ks "$CHROME_CCT_SHARE_KEYSTORE_FILE" \
+              --ks-pass "env:CHROME_CCT_SHARE_KEYSTORE_PASSWORD" \
+              --ks-key-alias "$CHROME_CCT_SHARE_KEY_ALIAS" \
+              --key-pass "env:CHROME_CCT_SHARE_KEY_PASSWORD" \
+              --out "$APK" \
+              "${APK}.aligned"
+            rm -f "${APK}.aligned"
+          fi
+
+          "$BUILD_TOOLS/zipalign" -c -v -P 16 4 "$APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+
+          TMP_SO="$RUNNER_TEMP/so_check"
+          mkdir -p "$TMP_SO"
+          unzip -q "$APK" "lib/arm64-v8a/*.so" -d "$TMP_SO"
+          for so in "$TMP_SO"/lib/arm64-v8a/*.so; do
+            echo "Checking ELF LOAD alignment for $so"
+            readelf -lW "$so" | awk '/LOAD/ { align = strtonum($NF); if (align < 16384) { print "FAIL: LOAD align=" $NF; exit 1 } else { print "OK: LOAD align=" $NF } }'
+          done
+
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: chrome-cct-share-debug-${{ github.sha }}
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: chrome-cct-share-release-${{ github.sha }}
+          path: app/build/outputs/apk/release/app-release.apk
           retention-days: 14

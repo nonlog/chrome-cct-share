@@ -1,4 +1,4 @@
-package dev.nonlog.chromecctshare
+package com.log.chromecctshare
 
 import android.app.Instrumentation
 import android.app.PendingIntent
@@ -21,8 +21,8 @@ class MainHook : IXposedHookLoadPackage {
 
     companion object {
         private const val TAG = "[ChromeCCTShare]"
-        private const val MODULE_PACKAGE = "dev.nonlog.chromecctshare"
-        private const val PREFS_NAME = "prefs"
+        const val MODULE_PACKAGE = "com.log.chromecctshare"
+        const val PREFS_NAME = "prefs"
 
         const val KEY_ENABLE_NATIVE_CCT_SHARE = "enable_native_cct_share"
         const val KEY_INTERCEPT_CUSTOM_SHARE_BUTTONS = "intercept_custom_share_buttons"
@@ -40,7 +40,7 @@ class MainHook : IXposedHookLoadPackage {
         private const val PROBE_DESC = "__cct_share_probe__"
         private const val PROBE_TYPE = 222
 
-        private val SUPPORTED_PACKAGES = setOf(
+        val SUPPORTED_PACKAGES = listOf(
             "com.android.chrome",
             "com.chrome.beta",
             "com.chrome.dev",
@@ -170,7 +170,6 @@ class MainHook : IXposedHookLoadPackage {
                 Int::class.javaPrimitiveType
             ).apply { isAccessible = true }
 
-            // Probe field layout before attaching constructor hook so obfuscated field names are exact.
             val fieldMapping = probeFields(btnClass, ctor)
 
             XposedBridge.hookMethod(
@@ -193,7 +192,6 @@ class MainHook : IXposedHookLoadPackage {
                 }
             )
 
-            // Also cover savedInstanceState restoration via Parcelable.Creator.createFromParcel(Parcel)
             if (fieldMapping != null) {
                 hookParcelCreator(btnClass, fieldMapping)
             }

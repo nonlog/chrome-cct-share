@@ -1,4 +1,4 @@
-package dev.nonlog.chromecctshare
+package com.log.chromecctshare
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

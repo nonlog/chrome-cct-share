@@ -1,4 +1,4 @@
-package dev.nonlog.chromecctshare
+package com.log.chromecctshare
 
 import android.content.pm.ApplicationInfo
 import de.robv.android.xposed.XposedBridge

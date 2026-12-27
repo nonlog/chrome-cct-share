@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chrome CCT Share</string>
+    <string name="module_description">Enable Chrome native share sheet actions (Send to your devices, Long screenshot, Print) in all Chrome Custom Tabs.</string>
+    <string name="header_subtitle">Native Chrome share actions for Custom Tabs</string>
+
+    <string name="status_active_title">Module Active</string>
+    <string name="status_active_desc">LSPosed preferences are synced. Reopen a Custom Tab after changing options.</string>
+    <string name="status_inactive_title">Module Not Activated</string>
+    <string name="status_inactive_desc">Enable this module in LSPosed, select your Chrome browser in scope, and force-stop Chrome.</string>
+    <string name="action_chrome_app_info">Chrome App Info</string>
+
+    <string name="section_behavior">Share Behavior</string>
+    <string name="pref_native_title">Native Custom Tab Share Actions</string>
+    <string name="pref_native_desc">Unlock Send to your devices, Long screenshot, Print, and rich link previews in Custom Tabs.</string>
+    <string name="pref_intercept_title">Intercept Third-Party Share Buttons</string>
+    <string name="pref_intercept_desc">Route custom toolbar share buttons (such as Telegram and Nagram XF) through Chrome\'s native share sheet.</string>
+    <string name="pref_hijack_all_title">Match All Custom Toolbar Buttons</string>
+    <string name="pref_hijack_all_desc">Treat every custom toolbar action button as a share button when an app uses a non-standard label.</string>
+
+    <string name="section_keywords">Custom Match Rules</string>
+    <string name="keywords_label">Extra share button keywords</string>
+    <string name="keywords_placeholder">e.g. Forward, Send link</string>
+    <string name="keywords_helper">Comma-separated keywords. Common share labels across 15+ languages are matched automatically.</string>
+
+    <string name="section_scope">Supported Browsers</string>
+    <string name="browser_installed">Installed</string>
+    <string name="browser_not_installed">Not installed</string>
+</resources>

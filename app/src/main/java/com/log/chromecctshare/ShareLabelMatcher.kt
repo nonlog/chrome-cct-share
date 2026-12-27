@@ -1,4 +1,4 @@
-package dev.nonlog.chromecctshare
+package com.log.chromecctshare
 
 internal object ShareLabelMatcher {
 
@@ -11,7 +11,7 @@ internal object ShareLabelMatcher {
     )
 
     private val WORD_SHARE_REGEX = Regex(
-        pattern = """(?i)\b(share|teilen|partager|compartir|condividi|condividere|compartilhar|поделиться|delen|udostępnij|paylaş|bagikan)\b"""
+        pattern = """(?i)\b(share|teilen|partager|compartir|condividi|condividere|compartilhar|поделиться|delen|udostępnij|paylaş|bagikan|chia\s+sẻ)\b"""
     )
 
     private val EXCLUDED_REGEX = Regex(

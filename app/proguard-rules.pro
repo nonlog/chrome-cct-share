@@ -1,0 +1,2 @@
+-keep class dev.nonlog.chromecctshare.MainHook { *; }
+-keep class org.luckypray.dexkit.** { *; }

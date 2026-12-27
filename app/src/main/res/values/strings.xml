@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chrome CCT Share</string>
+    <string name="module_description">Enable Chrome native share sheet actions (Send to your devices, Long screenshot, Print) in all Chrome Custom Tabs, including third-party custom share buttons.</string>
+</resources>
